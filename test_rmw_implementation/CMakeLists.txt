@@ -333,7 +333,7 @@ if(BUILD_TESTING)
         TIMEOUT 60
         ENV
           ${rmw_implementation_env_var}
-          FASTRTPS_DEFAULT_PROFILES_FILE=${CMAKE_CURRENT_SOURCE_DIR}/test/no_intraprocess_profile.xml
+          FASTDDS_DEFAULT_PROFILES_FILE=${CMAKE_CURRENT_SOURCE_DIR}/test/no_intraprocess_profile.xml
       )
     endif()
   endfunction()
