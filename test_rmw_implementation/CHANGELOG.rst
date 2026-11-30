@@ -2,6 +2,11 @@
 Changelog for package test_rmw_implementation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Test that an entity in two wait sets wakes both (`#319 <https://github.com/ros2/rmw_implementation/issues/319>`_)
+* Contributors: yadunund
+
 3.2.2 (2026-11-03)
 ------------------
 * Add matched event test for message types with uint8[] fields (`#307 <https://github.com/ros2/rmw_implementation/issues/307>`_)
