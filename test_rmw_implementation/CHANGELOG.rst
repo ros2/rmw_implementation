@@ -2,8 +2,8 @@
 Changelog for package test_rmw_implementation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+3.2.3 (2026-11-30)
+------------------
 * Test that an entity in two wait sets wakes both (`#319 <https://github.com/ros2/rmw_implementation/issues/319>`_)
 * Contributors: yadunund
 

@@ -2,8 +2,8 @@
 Changelog for package rmw_implementation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+3.2.3 (2026-11-30)
+------------------
 * Make rmw_send_response take a const response (`#313 <https://github.com/ros2/rmw_implementation/issues/313>`_)
 * Contributors: Tomoya Fujita
 
