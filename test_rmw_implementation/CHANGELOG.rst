@@ -2,6 +2,13 @@
 Changelog for package test_rmw_implementation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+3.1.8 (2026-12-04)
+------------------
+* address compiler warning from ignored rmw_publish and rmw_take_event. (`#291 <https://github.com/ros2/rmw_implementation//issues/291>`_) (`#321 <https://github.com/ros2/rmw_implementation//issues/321>`_)
+* Add regression test for take_event/on_sample_lost lock-order inversion (`#278 <https://github.com/ros2/rmw_implementation//issues/278>`_) (`#316 <https://github.com/ros2/rmw_implementation//issues/316>`_)
+* Add test for publisher matched event after wait set entities change (`#304 <https://github.com/ros2/rmw_implementation//issues/304>`_) (`#308 <https://github.com/ros2/rmw_implementation//issues/308>`_)
+* Contributors: Michael Carroll, mergify[bot]
+
 3.1.7 (2026-11-03)
 ------------------
 * Add publisher_gid test for message types with uint8[] fields (`#294 <https://github.com/ros2/rmw_implementation/issues/294>`_) (`#298 <https://github.com/ros2/rmw_implementation/issues/298>`_)
