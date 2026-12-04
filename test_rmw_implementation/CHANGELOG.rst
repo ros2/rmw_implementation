@@ -2,6 +2,11 @@
 Changelog for package test_rmw_implementation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+2.15.8 (2026-12-04)
+-------------------
+* Add regression test for take_event/on_sample_lost lock-order inversion (backport `#278 <https://github.com/ros2/rmw_implementation//issues/278>`_) (`#318 <https://github.com/ros2/rmw_implementation//issues/318>`_)
+* Contributors: mergify[bot]
+
 2.15.7 (2026-11-03)
 -------------------
 * Add test for publisher matched event after wait set entities change (`#304 <https://github.com/ros2/rmw_implementation/issues/304>`_) (`#310 <https://github.com/ros2/rmw_implementation/issues/310>`_)
