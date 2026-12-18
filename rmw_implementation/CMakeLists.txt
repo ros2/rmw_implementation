@@ -86,6 +86,30 @@ else()
       rmw::rmw
     )
 
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+      # An RMW implementation that ends the process with an error if an exit handler unloads it.
+      add_library(fake_rmw_implementation SHARED test/fake_rmw_implementation.c)
+      target_link_libraries(fake_rmw_implementation PRIVATE
+        ament_cmake_ros_core::ament_ros_defaults
+        rmw::rmw
+      )
+
+      # The test loads rmw_implementation at runtime, so it does not link it.
+      ament_add_gtest(test_unload_at_exit test/test_unload_at_exit.cpp
+        APPEND_LIBRARY_DIRS "${CMAKE_CURRENT_BINARY_DIR}"
+        ENV RMW_IMPLEMENTATION=fake_rmw_implementation)
+      if(TARGET test_unload_at_exit)
+        add_dependencies(test_unload_at_exit ${PROJECT_NAME} fake_rmw_implementation)
+        target_compile_definitions(test_unload_at_exit PRIVATE
+          "RMW_IMPLEMENTATION_LIBRARY=\"$<TARGET_FILE:${PROJECT_NAME}>\"")
+        target_link_libraries(test_unload_at_exit
+          ament_cmake_ros_core::ament_ros_defaults
+          rmw::rmw
+          ${CMAKE_DL_LIBS}
+        )
+      endif()
+    endif()
+
     find_package(performance_test_fixture REQUIRED)
 
     macro(benchmark_rmws)
