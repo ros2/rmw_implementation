@@ -43,7 +43,16 @@
 #define STRINGIFY_(s) #s
 #define STRINGIFY(s) STRINGIFY_(s)
 
-static std::shared_ptr<rcpputils::SharedLibrary> g_rmw_lib = nullptr;
+// The handle is intentionally never destroyed, so the RMW implementation library is not
+// unloaded by a static destructor of this library at process exit.
+// During exit, that library can be the last one keeping this library loaded, for example when
+// the application has dlclose()d its library that uses ROS 2 but the dynamic loader could not
+// unload it yet. Unloading the RMW implementation library from here would then unmap this
+// library while its destructor is still running.
+// See https://github.com/ros2/rmw_implementation/issues/301.
+// unload_library() still unloads it on request.
+static std::shared_ptr<rcpputils::SharedLibrary> & g_rmw_lib =
+  *new std::shared_ptr<rcpputils::SharedLibrary>();
 
 static std::shared_ptr<rcpputils::SharedLibrary>
 attempt_to_load_one_rmw(const std::string & library)
