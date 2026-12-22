@@ -93,7 +93,6 @@ else()
       # An RMW implementation that ends the process with an error if an exit handler unloads it.
       add_library(fake_rmw_implementation SHARED test/fake_rmw_implementation.c)
       target_link_libraries(fake_rmw_implementation PRIVATE
-        ament_cmake_ros_core::ament_ros_defaults
         rmw::rmw
       )
 
@@ -106,7 +105,6 @@ else()
         target_compile_definitions(test_unload_at_exit PRIVATE
           "RMW_IMPLEMENTATION_LIBRARY=\"$<TARGET_FILE:${PROJECT_NAME}>\"")
         target_link_libraries(test_unload_at_exit
-          ament_cmake_ros_core::ament_ros_defaults
           rmw::rmw
           ${CMAKE_DL_LIBS}
         )
