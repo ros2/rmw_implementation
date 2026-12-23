@@ -2,6 +2,23 @@
 Changelog for package rmw_implementation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Keep the RMW implementation library loaded at process exit (`#328 <https://github.com/ros2/rmw_implementation/issues/328>`_)
+  g_rmw_lib was a static std::shared_ptr, so its destructor unloaded the
+  RMW implementation library at process exit. When an application has
+  dlclose()d its library that uses ROS 2 but the dynamic loader could not
+  unload it yet, that unload can also unmap rmw_implementation while the
+  destructor is still running, and the process crashes.
+  Keep the handle in an object that is never destroyed, as
+  rosidl_typesupport_c does for type support libraries.
+  unload_library() still unloads the library on request.
+  Add a test with a fake RMW implementation that fails if an exit
+  handler unloads it.
+  See https://github.com/ros2/rmw_implementation/issues/301
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Contributors: Tomoya Fujita
+
 3.2.4 (2026-12-04)
 ------------------
 * Use std::filesystem::path overloads from rcpputils (`#326 <https://github.com/ros2/rmw_implementation//issues/326>`_)

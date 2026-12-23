@@ -2,6 +2,9 @@
 Changelog for package test_rmw_implementation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+
 3.2.4 (2026-12-04)
 ------------------
 * Use FASTDDS_DEFAULT_PROFILES_FILE in test_event_message_lost_deadlock (`#322 <https://github.com/ros2/rmw_implementation//issues/322>`_)
