@@ -2,8 +2,8 @@
 Changelog for package rmw_implementation
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+3.2.5 (2026-12-23)
+------------------
 * Keep the RMW implementation library loaded at process exit (`#328 <https://github.com/ros2/rmw_implementation/issues/328>`_)
   g_rmw_lib was a static std::shared_ptr, so its destructor unloaded the
   RMW implementation library at process exit. When an application has
