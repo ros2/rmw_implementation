@@ -14,6 +14,13 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cstring>
+#include <functional>
+#include <set>
+#include <string>
+#include <vector>
+
 #include "osrf_testing_tools_cpp/scope_exit.hpp"
 
 #include "rcutils/allocator.h"
@@ -27,6 +34,7 @@
 #include "rmw/get_topic_names_and_types.h"
 #include "rmw/rmw.h"
 #include "rmw/sanity_checks.h"
+#include "rmw/validate_full_topic_name.h"
 
 #include "test_msgs/srv/basic_types.h"
 
@@ -1166,4 +1174,141 @@ TEST_F(TestGraphAPI, count_clients_and_services) {
   EXPECT_EQ(RMW_RET_OK, rmw_destroy_service(other_node, srv)) << rmw_get_error_string().str;
   EXPECT_EQ(RMW_RET_OK, rmw_destroy_client(node, client2)) << rmw_get_error_string().str;
   EXPECT_EQ(RMW_RET_OK, rmw_destroy_service(node, srv2)) << rmw_get_error_string().str;
+}
+
+// Any DDS application can use topic names that rcl would refuse. The graph queries see them too.
+class TestGraphAPIWithNativeTopics : public TestGraphAPI
+{
+protected:
+  using GetNamesAndTypes = std::function<rmw_ret_t(rcutils_allocator_t *, rmw_names_and_types_t *)>;
+
+  void SetUp() override
+  {
+    if (0 == strcmp("rmw_zenoh_cpp", rmw_get_implementation_identifier())) {
+      GTEST_SKIP() << "rmw_zenoh_cpp does not use DDS topic names";
+    }
+    TestGraphAPI::SetUp();
+  }
+
+  void TearDown() override
+  {
+    for (rmw_publisher_t * pub : publishers) {
+      EXPECT_EQ(RMW_RET_OK, rmw_destroy_publisher(node, pub)) << rmw_get_error_string().str;
+    }
+    if (nullptr != node) {
+      TestGraphAPI::TearDown();
+    }
+  }
+
+  // Create a publisher on each DDS topic name and wait until all of them are in the graph.
+  void create_native_publishers(const std::vector<std::string> & dds_names)
+  {
+    // Services are only listed for a request or response type.
+    const rosidl_message_type_support_t * ts =
+      ROSIDL_GET_MSG_TYPE_SUPPORT(test_msgs, srv, BasicTypes_Request);
+    rmw_qos_profile_t qos = rmw_qos_profile_default;
+    qos.avoid_ros_namespace_conventions = true;
+    rmw_publisher_options_t options = rmw_get_default_publisher_options();
+    for (const std::string & name : dds_names) {
+      rmw_publisher_t * pub = rmw_create_publisher(node, ts, name.c_str(), &qos, &options);
+      ASSERT_NE(nullptr, pub) << name << ": " << rmw_get_error_string().str;
+      publishers.push_back(pub);
+    }
+
+    std::set<std::string> names;
+    auto all_found = [&]() {
+        return std::all_of(
+          dds_names.begin(), dds_names.end(),
+          [&](const std::string & name) {return names.count(name) > 0;});
+      };
+    SLEEP_AND_RETRY_UNTIL(rmw_intraprocess_discovery_delay, rmw_intraprocess_discovery_delay * 10) {
+      ASSERT_NO_FATAL_FAILURE(get_topic_names(true, names));
+      if (all_found()) {
+        break;
+      }
+    }
+    ASSERT_TRUE(all_found());
+  }
+
+  void get_topic_names(bool no_demangle, std::set<std::string> & names)
+  {
+    get_names(
+      [&](rcutils_allocator_t * allocator, rmw_names_and_types_t * names_and_types) {
+        return rmw_get_topic_names_and_types(node, allocator, no_demangle, names_and_types);
+      }, names);
+  }
+
+  void get_service_names(std::set<std::string> & names)
+  {
+    get_names(
+      [&](rcutils_allocator_t * allocator, rmw_names_and_types_t * names_and_types) {
+        return rmw_get_service_names_and_types(node, allocator, names_and_types);
+      }, names);
+  }
+
+  static void expect_valid_ros_names(const std::set<std::string> & names)
+  {
+    for (const std::string & name : names) {
+      int result = RMW_TOPIC_INVALID_IS_EMPTY_STRING;
+      EXPECT_EQ(RMW_RET_OK, rmw_validate_full_topic_name(name.c_str(), &result, nullptr));
+      EXPECT_EQ(RMW_TOPIC_VALID, result) <<
+        "'" << name << "': " << rmw_full_topic_name_validation_result_string(result);
+    }
+  }
+
+private:
+  static void get_names(const GetNamesAndTypes & query, std::set<std::string> & names)
+  {
+    rcutils_allocator_t allocator = rcutils_get_default_allocator();
+    rmw_names_and_types_t names_and_types = rmw_get_zero_initialized_names_and_types();
+    ASSERT_EQ(RMW_RET_OK, query(&allocator, &names_and_types)) << rmw_get_error_string().str;
+    names.clear();
+    for (size_t i = 0u; i < names_and_types.names.size; ++i) {
+      names.insert(names_and_types.names.data[i]);
+    }
+    EXPECT_EQ(RMW_RET_OK, rmw_names_and_types_fini(&names_and_types)) <<
+      rmw_get_error_string().str;
+  }
+
+  std::vector<rmw_publisher_t *> publishers;
+};
+
+TEST_F(TestGraphAPIWithNativeTopics, bare_ros_prefix_does_not_break_queries) {
+  ASSERT_NO_FATAL_FAILURE(
+    create_native_publishers({"rt", "rq", "rr", "rt/valid", "rq/validRequest"}));
+
+  std::set<std::string> names;
+  ASSERT_NO_FATAL_FAILURE(get_topic_names(false, names));
+  EXPECT_EQ(1u, names.count("/valid"));
+  expect_valid_ros_names(names);
+
+  ASSERT_NO_FATAL_FAILURE(get_service_names(names));
+  EXPECT_EQ(1u, names.count("/valid"));
+  expect_valid_ros_names(names);
+}
+
+TEST_F(TestGraphAPIWithNativeTopics, get_topic_names_and_types_skips_invalid_ros_names) {
+  ASSERT_NO_FATAL_FAILURE(
+    create_native_publishers({"rt/", "rt//a", "rt/a/", "rt/1a", "rt/a-b", "rt/valid"}));
+
+  std::set<std::string> names;
+  ASSERT_NO_FATAL_FAILURE(get_topic_names(false, names));
+  EXPECT_EQ(1u, names.count("/valid"));
+  expect_valid_ros_names(names);
+}
+
+TEST_F(TestGraphAPIWithNativeTopics, get_service_names_and_types_skips_invalid_ros_names) {
+  ASSERT_NO_FATAL_FAILURE(
+    create_native_publishers(
+  {
+    "rq/Request", "rq//aRequest", "rq/a/Request", "rq/1aRequest", "rq/a-bRequest",
+    "rr/Reply", "rr//aReply", "rr/a/Reply", "rr/1aReply", "rr/a-bReply",
+    "rq/valid_requestRequest", "rr/valid_replyReply"
+  }));
+
+  std::set<std::string> names;
+  ASSERT_NO_FATAL_FAILURE(get_service_names(names));
+  EXPECT_EQ(1u, names.count("/valid_request"));
+  EXPECT_EQ(1u, names.count("/valid_reply"));
+  expect_valid_ros_names(names);
 }
