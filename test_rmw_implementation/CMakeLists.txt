@@ -217,6 +217,14 @@ if(BUILD_TESTING)
     test_msgs::test_msgs
   )
 
+  ament_add_gtest_executable(test_legacy_rmw_implementation
+    test/test_legacy_rmw_implementation.cpp
+  )
+  target_link_libraries(test_legacy_rmw_implementation
+    ament_cmake_ros_core::ament_ros_defaults
+    rmw::rmw
+    rmw_implementation::rmw_implementation
+  )
   function(test_api)
     message(STATUS "Creating API tests for '${rmw_implementation}'")
     set(rmw_implementation_env_var RMW_IMPLEMENTATION=${rmw_implementation})
@@ -339,6 +347,12 @@ if(BUILD_TESTING)
   endfunction()
 
   call_for_each_rmw_implementation(test_api)
+
+  ament_add_ros_isolated_gtest_test(test_legacy_rmw_implementation
+    TEST_NAME test_legacy_rmw_implementation${target_suffix}
+    ENV
+      RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+  )
 
   find_package(ament_lint_auto REQUIRED)
   ament_lint_auto_find_test_dependencies()
