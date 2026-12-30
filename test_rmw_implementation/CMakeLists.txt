@@ -321,11 +321,11 @@ if(BUILD_TESTING)
     )
 
     # Reproduces an AB-BA lock-order inversion between rmw_take_event(MESSAGE_LOST)
-    # and on_sample_lost. This is specific to Fast DDS: it relies on disabling
+    # and on_sample_lost. This is specific to rmw_fastdds_cpp: it relies on disabling
     # intra-process delivery (via the Fast DDS profile below, a no-op for other
     # implementations) to force real SAMPLE_LOST. Other implementations do not
     # reliably produce SAMPLE_LOST for this pattern, so registering it for them only
-    # yields false failures; restrict registration to the Fast DDS variants. (The test
+    # yields false failures; restrict registration to the rmw_fastdds_cpp variants. (The test
     # itself also skips cleanly if no loss is generated.)
     if(rmw_implementation MATCHES "(fastrtps|fastdds)")
       ament_add_ros_isolated_gtest_test(test_event_message_lost_deadlock
