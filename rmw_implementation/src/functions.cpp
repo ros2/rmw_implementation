@@ -104,14 +104,16 @@ load_library()
     return nullptr;
   }
 
-  // User specified an RMW, attempt to load that one and only that one
-  if (!env_var.empty() && env_var == "rmw_fastrtps_cpp") {
+  if (env_var == "rmw_fastrtps_cpp") {
     RCUTILS_LOG_WARN_NAMED(
       "rmw_implementation",
       "RMW_IMPLEMENTATION value '%s' is deprecated. Use '%s' instead.",
       env_var.c_str(), "rmw_fastdds_cpp");
     env_var = "rmw_fastdds_cpp";
-  } else if (!env_var.empty()) {
+  }
+
+  // User specified an RMW, attempt to load that one and only that one
+  if (!env_var.empty()) {
     return attempt_to_load_one_rmw(env_var);
   }
 
