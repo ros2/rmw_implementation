@@ -217,6 +217,14 @@ if(BUILD_TESTING)
     test_msgs::test_msgs
   )
 
+  ament_add_gtest_executable(test_legacy_rmw_implementation
+    test/test_legacy_rmw_implementation.cpp
+  )
+  target_link_libraries(test_legacy_rmw_implementation
+    ament_cmake_ros_core::ament_ros_defaults
+    rmw::rmw
+    rmw_implementation::rmw_implementation
+  )
   function(test_api)
     message(STATUS "Creating API tests for '${rmw_implementation}'")
     set(rmw_implementation_env_var RMW_IMPLEMENTATION=${rmw_implementation})
@@ -321,13 +329,13 @@ if(BUILD_TESTING)
     )
 
     # Reproduces an AB-BA lock-order inversion between rmw_take_event(MESSAGE_LOST)
-    # and on_sample_lost. This is specific to rmw_fastrtps: it relies on disabling
+    # and on_sample_lost. This is specific to rmw_fastdds_cpp: it relies on disabling
     # intra-process delivery (via the Fast DDS profile below, a no-op for other
     # implementations) to force real SAMPLE_LOST. Other implementations do not
     # reliably produce SAMPLE_LOST for this pattern, so registering it for them only
-    # yields false failures; restrict registration to the fastrtps variants. (The test
+    # yields false failures; restrict registration to the rmw_fastdds_cpp variants. (The test
     # itself also skips cleanly if no loss is generated.)
-    if(rmw_implementation MATCHES "fastrtps")
+    if(rmw_implementation MATCHES "(fastrtps|fastdds)")
       ament_add_ros_isolated_gtest_test(test_event_message_lost_deadlock
         TEST_NAME test_event_message_lost_deadlock${target_suffix}
         TIMEOUT 60
@@ -339,6 +347,12 @@ if(BUILD_TESTING)
   endfunction()
 
   call_for_each_rmw_implementation(test_api)
+
+  ament_add_ros_isolated_gtest_test(test_legacy_rmw_implementation
+    TEST_NAME test_legacy_rmw_implementation${target_suffix}
+    ENV
+      RMW_IMPLEMENTATION=rmw_fastrtps_cpp
+  )
 
   find_package(ament_lint_auto REQUIRED)
   ament_lint_auto_find_test_dependencies()

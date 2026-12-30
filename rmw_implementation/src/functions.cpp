@@ -25,6 +25,7 @@
 
 #include "rcutils/allocator.h"
 #include "rcutils/format_string.h"
+#include "rcutils/logging_macros.h"
 #include "rcutils/types/string_array.h"
 
 #include "rcpputils/env.hpp"
@@ -101,6 +102,14 @@ load_library()
       "failed to fetch RMW_IMPLEMENTATION "
       "from environment due to %s", e.what());
     return nullptr;
+  }
+
+  if (env_var == "rmw_fastrtps_cpp") {
+    RCUTILS_LOG_WARN_NAMED(
+      "rmw_implementation",
+      "RMW_IMPLEMENTATION value '%s' is deprecated. Use '%s' instead.",
+      env_var.c_str(), "rmw_fastdds_cpp");
+    env_var = "rmw_fastdds_cpp";
   }
 
   // User specified an RMW, attempt to load that one and only that one
